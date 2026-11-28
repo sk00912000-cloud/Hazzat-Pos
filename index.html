@@ -4233,8 +4233,8 @@ function loadMenuPhotoOptions() {
   if (!sel) return;
   sel.innerHTML = '';
   document.querySelectorAll('.menu-card, .item-card, [data-item-name]').forEach((card) => {
-  const lines = card.innerText.split('\n').map(s => s.trim()).filter(s => /[a-zA-Z]/.test(s) && !s.includes('SAR') && !s.includes('VAT'));
-const name = lines[0] || '';
+const lines = card.innerText.split('\n').map(s => s.trim()).filter(s => /[a-zA-Z]/.test(s) && !s.includes('SAR') && !s.includes('VAT'));
+const name = lines || '';
     if (name) {
       const opt = document.createElement('option');
       opt.value = name;
