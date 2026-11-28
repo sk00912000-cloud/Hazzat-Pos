@@ -1949,6 +1949,7 @@
       <button type="button" id="tab-btn-lang" onclick="switchSettingsTab('lang')" style="flex:1; padding:10px; border:none; background:#fff; font-weight:700; cursor:pointer; border-bottom:2px solid #1e3a8a;">🌐 Language</button>
       <button type="button" id="tab-btn-printer" onclick="switchSettingsTab('printer')" style="flex:1; padding:10px; border:none; background:transparent; font-weight:700; cursor:pointer;">🖨️ Printers</button>
       <button type="button" id="tab-btn-store" onclick="switchSettingsTab('store')" style="flex:1; padding:10px; border:none; background:transparent; font-weight:700; cursor:pointer;">🏪 Store Info</button>
+        <button type="button" id="tab-btn-menu" onclick="switchSettingsTab('menu')" style="flex:1; padding:10px; border:none; background:transparent; font-weight:700; cursor:pointer;">🍔 Menu</button>
     </div>
 
    <!-- Tab 1: Language with Country Flags -->
@@ -2025,6 +2026,13 @@
         <input type="text" id="cfg-gsheet-url" placeholder="https://google.com..." style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
       </div>
       <button type="button" onclick="saveStoreInfo()" style="padding:10px; background:#16a34a; color:#fff; border:none; border-radius:6px; font-weight:700; cursor:pointer;">Save Store Info</button>
+    </div>
+      <!-- Tab 4: Menu & Photos Manager -->
+    <div id="settings-tab-menu" style="padding:16px; display:none; flex-direction:column; gap:10px; font-size:0.88rem; max-height:380px; overflow-y:auto;">
+      <p style="margin:0; font-weight:700; color:#1e3a8a;">➕ Add / Update Item Photo:</p>
+      <select id="menu-item-select" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px;"></select>
+      <input type="file" id="menu-photo-file" accept="image/*" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; background:#f8fafc;">
+      <button type="button" onclick="saveItemPhoto()" style="padding:10px; background:#16a34a; color:#fff; border:none; border-radius:6px; font-weight:700; cursor:pointer;">Save Photo to Item</button>
     </div>
   </div>
 </div>
@@ -4219,6 +4227,75 @@ function syncOrderToGoogleSheet(orderObj) {
     body: JSON.stringify(orderObj)
   }).catch(() => {});
 }
+  // === Menu Item Photo Uploader & Renderer ===
+function loadMenuPhotoOptions() {
+  const sel = document.getElementById('menu-item-select');
+  if (!sel) return;
+  sel.innerHTML = '';
+  document.querySelectorAll('.menu-card, .item-card, [data-item-name]').forEach((card) => {
+    const titleEl = card.querySelector('h4, h3, .item-name, .card-title') || card;
+    const name = titleEl.innerText.split('\n')[0].trim();
+    if (name) {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      sel.appendChild(opt);
+    }
+  });
+}
+
+function saveItemPhoto() {
+  const itemName = document.getElementById('menu-item-select').value;
+  const fileInput = document.getElementById('menu-photo-file');
+  if (!itemName || !fileInput.files || !fileInput.files[0]) {
+    alert('Please select an item and choose a photo!');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const photos = JSON.parse(localStorage.getItem('hazzat_item_photos') || '{}');
+    photos[itemName] = e.target.result;
+    localStorage.setItem('hazzat_item_photos', JSON.stringify(photos));
+    applySavedItemPhotos();
+    alert('Photo saved for ' + itemName + '!');
+  };
+  reader.readAsDataURL(fileInput.files[0]);
+}
+
+function applySavedItemPhotos() {
+  const photos = JSON.parse(localStorage.getItem('hazzat_item_photos') || '{}');
+  document.querySelectorAll('.menu-card, .item-card, [data-item-name]').forEach(card => {
+    const titleEl = card.querySelector('h4, h3, .item-name, .card-title') || card;
+    const name = titleEl.innerText.split('\n')[0].trim();
+    if (photos[name]) {
+      let img = card.querySelector('.custom-food-img');
+      if (!img) {
+        const emojiEl = card.querySelector('.item-icon, .emoji, span');
+        if (emojiEl) emojiEl.style.display = 'none';
+        img = document.createElement('img');
+        img.className = 'custom-food-img';
+        img.style.cssText = 'width:64px; height:64px; object-fit:cover; border-radius:10px; margin:0 auto 6px; display:block;';
+        card.prepend(img);
+      }
+      img.src = photos[name];
+    }
+  });
+}
+
+window.switchSettingsTab = function(tab) {
+  ['lang', 'printer', 'store', 'menu'].forEach(t => {
+    const el = document.getElementById('settings-tab-' + t);
+    const btn = document.getElementById('tab-btn-' + t);
+    if (el) el.style.display = (t === tab) ? 'flex' : 'none';
+    if (btn) {
+      btn.style.background = (t === tab) ? '#fff' : 'transparent';
+      btn.style.borderBottom = (t === tab) ? '2px solid #1e3a8a' : 'none';
+    }
+  });
+  if (tab === 'menu') loadMenuPhotoOptions();
+};
+
+setInterval(applySavedItemPhotos, 1500);
 </script>
 <script>
   const gt = document.createElement('script');
