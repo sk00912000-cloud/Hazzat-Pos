@@ -4126,7 +4126,8 @@ function switchSettingsTab(tab) {
 function saveStoreInfo() {
   const storeCfg = {
     name: document.getElementById('cfg-store-name').value.trim() || 'HAZZAT CHAPATI',
-    vat: document.getElementById('cfg-vat-num').value.trim() || '311233882500003'
+    vat: document.getElementById('cfg-vat-num').value.trim() || '311233882500003',
+      gsheetUrl:document.getElementByld('cfg-gsheet-url')?document.getElementByld('cfg-gsheet-url').value.trim():"
   };
   localStorage.setItem('hazzat_store_cfg', JSON.stringify(storeCfg));
   const titleEl = document.querySelector('.brand-title h1');
@@ -4298,6 +4299,30 @@ window.switchSettingsTab = function(tab) {
 };
 
 setInterval(applySavedItemPhotos, 1500);
+        // === Permanent Auto-Backup to Firebase Cloud & Google Sheet ===
+(function() {
+  const origSetItem = localStorage.setItem;
+  localStorage.setItem = function(key, value) {
+    origSetItem.apply(this, arguments);
+    if (key === 'hazzat_orders' || key.includes('orders')) {
+      try {
+        const ordersList = JSON.parse(value);
+        if (Array.isArray(ordersList) && ordersList.length > 0) {
+          const latestOrder = ordersList.shift();
+          if (typeof syncOrderToGoogleSheet === 'function' && latestOrder && !latestOrder._gsheetSynced) {
+            latestOrder._gsheetSynced = true;
+            syncOrderToGoogleSheet(latestOrder);
+          }
+          if (typeof syncOrdersToFirebase === 'function') {
+            syncOrdersToFirebase();
+          } else if (typeof pushToFirebase === 'function') {
+            pushToFirebase();
+          }
+        }
+      } catch (e) {}
+    }
+  };
+})();
 </script>
 <script>
   const gt = document.createElement('script');
