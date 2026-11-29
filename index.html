@@ -4299,30 +4299,6 @@ window.switchSettingsTab = function(tab) {
 };
 
 setInterval(applySavedItemPhotos, 1500);
-        // === Permanent Auto-Backup to Firebase Cloud & Google Sheet ===
-(function() {
-  const origSetItem = localStorage.setItem;
-  localStorage.setItem = function(key, value) {
-    origSetItem.apply(this, arguments);
-    if (key === 'hazzat_orders' || key.includes('orders')) {
-      try {
-        const ordersList = JSON.parse(value);
-        if (Array.isArray(ordersList) && ordersList.length > 0) {
-          const latestOrder = ordersList.shift();
-          if (typeof syncOrderToGoogleSheet === 'function' && latestOrder && !latestOrder._gsheetSynced) {
-            latestOrder._gsheetSynced = true;
-            syncOrderToGoogleSheet(latestOrder);
-          }
-          if (typeof syncOrdersToFirebase === 'function') {
-            syncOrdersToFirebase();
-          } else if (typeof pushToFirebase === 'function') {
-            pushToFirebase();
-          }
-        }
-      } catch (e) {}
-    }
-  };
-})();
 </script>
 <script>
   const gt = document.createElement('script');
