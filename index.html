@@ -4126,8 +4126,7 @@ function switchSettingsTab(tab) {
 function saveStoreInfo() {
   const storeCfg = {
     name: document.getElementById('cfg-store-name').value.trim() || 'HAZZAT CHAPATI',
-    vat: document.getElementById('cfg-vat-num').value.trim() || '311233882500003',
-      gsheetUrl:document.getElementByld('cfg-gsheet-url')?document.getElementByld('cfg-gsheet-url').value.trim():"
+    vat: document.getElementById('cfg-vat-num').value.trim() || '311233882500003'
   };
   localStorage.setItem('hazzat_store_cfg', JSON.stringify(storeCfg));
   const titleEl = document.querySelector('.brand-title h1');
