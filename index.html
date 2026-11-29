@@ -4298,49 +4298,56 @@ window.switchSettingsTab = function(tab) {
 };
 
 setInterval(applySavedItemPhotos, 1500);
-    // === Direct Firebase Orders Cloud Sync (Safe & Permanent) ===
+ // === Universal Firebase Orders Cloud Sync (Fixed URL) ===
 const FB_ORDERS_URL = 'https://firebaseio.com';
 
-async function loadOrdersFromFirebase() {
+function findLocalOrdersKey() {
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.toLowerCase().includes('order')) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(k));
+        if (Array.isArray(parsed) && parsed.length > 0 && parsed.total !== undefined) {
+          return k;
+        }
+      } catch (e) {}
+    }
+  }
+  return 'hazzat_orders';
+}
+
+async function syncAllOrdersWithCloud() {
+  const key = findLocalOrdersKey();
+  const localOrders = JSON.parse(localStorage.getItem(key) || '[]');
   try {
     const res = await fetch(FB_ORDERS_URL);
-    const data = await res.json();
-    if (data && typeof data === 'object') {
-      const cloudOrders = Object.values(data);
-      const localOrders = JSON.parse(localStorage.getItem('hazzat_orders') || '[]');
-      const merged = [...cloudOrders];
-      localOrders.forEach(lo => {
-        if (!merged.some(co => co.id === lo.id)) merged.push(lo);
+    const cloudData = await res.json();
+    const merged = (cloudData && typeof cloudData === 'object') ? Object.values(cloudData) : [];
+
+    const payload = {};
+    localOrders.forEach(lo => {
+      const uid = lo.id || (lo.date + '_' + lo.time + '_' + lo.total);
+      if (!merged.some(co => (co.id || (co.date + '_' + co.time + '_' + co.total)) === uid)) {
+        merged.push(lo);
+      }
+      payload['ord_' + String(uid).replace(/[^a-zA-Z0-9]/g, '_')] = lo;
+    });
+
+    if (localOrders.length > 0) {
+      await fetch(FB_ORDERS_URL, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
       });
-      merged.sort((a, b) => (b.id || 0) - (a.id || 0));
-      localStorage.setItem('hazzat_orders', JSON.stringify(merged));
+    }
+
+    if (merged.length > localOrders.length) {
+      localStorage.setItem(key, JSON.stringify(merged));
     }
   } catch (e) {}
 }
 
-async function backupOrdersToFirebase() {
-  try {
-    const localOrders = JSON.parse(localStorage.getItem('hazzat_orders') || '[]');
-    if (!localOrders.length) return;
-    const payload = {};
-    localOrders.forEach(o => {
-      if (o.id) payload['ord_' + o.id] = o;
-    });
-    await fetch(FB_ORDERS_URL, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-  } catch (e) {}
-}
-
-loadOrdersFromFirebase();
-setInterval(backupOrdersToFirebase, 5000);
-</script>
-<script>
-  const gt = document.createElement('script');
- gt.src = 'https://' + 'translate.' + 'google.com/translate_a/element.js?cb=googleTranslateElementInit';
-  document.body.appendChild(gt);
-</script>
+syncAllOrdersWithCloud();
+setInterval(syncAllOrdersWithCloud, 5000);</script>
 </body>
 </html>
