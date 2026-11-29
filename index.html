@@ -4299,7 +4299,7 @@ window.switchSettingsTab = function(tab) {
 
 setInterval(applySavedItemPhotos, 1500);
  // === Universal Firebase Orders Cloud Sync (Fixed URL) ===
-const FB_ORDERS_URL = 'https://firebaseio.com';
+const FB_ORDERS_URL = firebaseDbUrl + '/all_orders_backup.json';
 
 function findLocalOrdersKey() {
   for (let i = 0; i < localStorage.length; i++) {
@@ -4348,6 +4348,7 @@ async function syncAllOrdersWithCloud() {
 }
 
 syncAllOrdersWithCloud();
-setInterval(syncAllOrdersWithCloud, 5000);</script>
+setInterval(syncAllOrdersWithCloud, 5000);
+</script>
 </body>
 </html>
