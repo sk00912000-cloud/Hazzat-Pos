@@ -4298,6 +4298,44 @@ window.switchSettingsTab = function(tab) {
 };
 
 setInterval(applySavedItemPhotos, 1500);
+    // === Direct Firebase Orders Cloud Sync (Safe & Permanent) ===
+const FB_ORDERS_URL = 'https://firebaseio.com';
+
+async function loadOrdersFromFirebase() {
+  try {
+    const res = await fetch(FB_ORDERS_URL);
+    const data = await res.json();
+    if (data && typeof data === 'object') {
+      const cloudOrders = Object.values(data);
+      const localOrders = JSON.parse(localStorage.getItem('hazzat_orders') || '[]');
+      const merged = [...cloudOrders];
+      localOrders.forEach(lo => {
+        if (!merged.some(co => co.id === lo.id)) merged.push(lo);
+      });
+      merged.sort((a, b) => (b.id || 0) - (a.id || 0));
+      localStorage.setItem('hazzat_orders', JSON.stringify(merged));
+    }
+  } catch (e) {}
+}
+
+async function backupOrdersToFirebase() {
+  try {
+    const localOrders = JSON.parse(localStorage.getItem('hazzat_orders') || '[]');
+    if (!localOrders.length) return;
+    const payload = {};
+    localOrders.forEach(o => {
+      if (o.id) payload['ord_' + o.id] = o;
+    });
+    await fetch(FB_ORDERS_URL, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  } catch (e) {}
+}
+
+loadOrdersFromFirebase();
+setInterval(backupOrdersToFirebase, 5000);
 </script>
 <script>
   const gt = document.createElement('script');
