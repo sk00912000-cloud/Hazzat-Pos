@@ -4330,7 +4330,7 @@ async function syncBranchOrdersCloud() {
   if (merged.length > localList.length && typeof getBranchStorageKey === 'function') {
       localStorage.setItem(getBranchStorageKey('orders'), JSON.stringify(merged));
       if (typeof renderHistoryView === 'function') renderHistoryView();
-    }    }  } catch (e) {}
+    }     } catch (e) {}
 }
 
 syncBranchOrdersCloud();
