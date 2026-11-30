@@ -4327,18 +4327,10 @@ async function syncBranchOrdersCloud() {
       });
     }
 
-    if (merged.length > localList.length) {
-      let targetKey = 'hazzat_orders_' + currentBranch;
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.toLowerCase().includes('order') && k.includes(currentBranch)) {
-          targetKey = k;
-          break;
-        }
-      }
-      localStorage.setItem(targetKey, JSON.stringify(merged));
+  if (merged.length > localList.length && typeof getBranchStorageKey === 'function') {
+      localStorage.setItem(getBranchStorageKey('orders'), JSON.stringify(merged));
       if (typeof renderHistoryView === 'function') renderHistoryView();
-    }  } catch (e) {}
+    }    }  } catch (e) {}
 }
 
 syncBranchOrdersCloud();
