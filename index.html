@@ -4298,57 +4298,49 @@ window.switchSettingsTab = function(tab) {
 };
 
 setInterval(applySavedItemPhotos, 1500);
- // === Universal Firebase Orders Cloud Sync (Fixed URL) ===
-const FB_ORDERS_URL = firebaseDbUrl + '/all_orders_backup.json';
+ // === Direct Branch Orders Cloud Sync ===
+const FB_BRANCH_ORDERS_URL = firebaseDbUrl + '/branch_orders_sync.json';
 
-function findLocalOrdersKey() {
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k.toLowerCase().includes('order')) {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(k));
-        if (Array.isArray(parsed) && parsed.length > 0 && parsed.total !== undefined) {
-          return k;
-        }
-      } catch (e) {}
-    }
-  }
-  return 'hazzat_orders';
-}
-
-async function syncAllOrdersWithCloud() {
-  const key = findLocalOrdersKey();
-  const localOrders = JSON.parse(localStorage.getItem(key) || '[]');
+async function syncBranchOrdersCloud() {
+  if (typeof loadBranchOrders !== 'function') return;
   try {
-    const res = await fetch(FB_ORDERS_URL);
-    const cloudData = await res.json();
-    const merged = (cloudData && typeof cloudData === 'object') ? Object.values(cloudData) : [];
+    const branchKey = 'orders_' + (typeof currentBranch !== 'undefined' ? currentBranch : 'BOLIFARD 1');
+    const localList = loadBranchOrders() || [];
+    
+    const res = await fetch(FB_BRANCH_ORDERS_URL);
+    const allCloud = (await res.json()) || {};
+    const cloudList = Array.isArray(allCloud[branchKey]) ? allCloud[branchKey] : [];
 
-    const payload = {};
-    localOrders.forEach(lo => {
+    const merged = [...cloudList];
+    localList.forEach(lo => {
       const uid = lo.id || (lo.date + '_' + lo.time + '_' + lo.total);
       if (!merged.some(co => (co.id || (co.date + '_' + co.time + '_' + co.total)) === uid)) {
         merged.push(lo);
       }
-      payload['ord_' + String(uid).replace(/[^a-zA-Z0-9]/g, '_')] = lo;
     });
 
-    if (localOrders.length > 0) {
-      await fetch(FB_ORDERS_URL, {
+    if (merged.length > cloudList.length) {
+      await fetch(FB_BRANCH_ORDERS_URL, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ [branchKey]: merged })
       });
     }
 
-    if (merged.length > localOrders.length) {
-      localStorage.setItem(key, JSON.stringify(merged));
+    if (merged.length > localList.length) {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.includes('orders') && k.includes(currentBranch)) {
+          localStorage.setItem(k, JSON.stringify(merged));
+          break;
+        }
+      }
     }
   } catch (e) {}
 }
 
-syncAllOrdersWithCloud();
-setInterval(syncAllOrdersWithCloud, 5000);
+syncBranchOrdersCloud();
+setInterval(syncBranchOrdersCloud, 5000);
 </script>
 </body>
 </html>
